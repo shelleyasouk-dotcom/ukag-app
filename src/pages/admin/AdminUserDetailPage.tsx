@@ -4,6 +4,7 @@ import {
   ArrowLeft, Loader2, CheckCircle, Award, BookOpen,
   Pencil, Check, X, KeyRound, ExternalLink, ShieldCheck,
   PlayCircle, ChevronRight, Crown, Upload, Trash2, Download,
+  Send, PlusCircle,
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../contexts/AuthContext'
@@ -92,6 +93,13 @@ export function AdminUserDetailPage() {
   const [uploading, setUploading] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({})
+
+  // Share / enroll state
+  const [shareLoading, setShareLoading] = useState<string | null>(null)
+  const [shareToast, setShareToast] = useState<string | null>(null)
+  const [showEnroll, setShowEnroll] = useState(false)
+  const [enrollCourseId, setEnrollCourseId] = useState('')
+  const [enrolling, setEnrolling] = useState(false)
 
   // Edit state
   const [editing, setEditing] = useState(false)
@@ -209,6 +217,42 @@ export function AdminUserDetailPage() {
       document.body.appendChild(a)
       a.click()
       document.body.removeChild(a)
+    }
+  }
+
+  async function sendCourseEmail(courseId: string, type: 'enrollment' | 'reminder') {
+    if (!userId) return
+    setShareLoading(`${courseId}:${type}`)
+    try {
+      await supabase.functions.invoke('send-enrollment-email', {
+        body: { user_id: userId, course_id: courseId, type },
+      })
+      setShareToast(type === 'reminder' ? 'Reminder sent!' : 'Enrollment email sent!')
+      setTimeout(() => setShareToast(null), 3500)
+    } finally {
+      setShareLoading(null)
+    }
+  }
+
+  async function enrollInCourse() {
+    if (!userId || !enrollCourseId) return
+    setEnrolling(true)
+    try {
+      await supabase.from('course_enrollments').upsert(
+        { user_id: userId, course_id: enrollCourseId, enrolled_at: new Date().toISOString() },
+        { onConflict: 'user_id,course_id' }
+      )
+      await sendCourseEmail(enrollCourseId, 'enrollment')
+      // Refresh enrollments list
+      const { data: fresh } = await supabase
+        .from('course_enrollments')
+        .select('course_id, enrolled_at')
+        .eq('user_id', userId)
+      setEnrollments(fresh ?? [])
+      setShowEnroll(false)
+      setEnrollCourseId('')
+    } finally {
+      setEnrolling(false)
     }
   }
 
@@ -385,11 +429,67 @@ export function AdminUserDetailPage() {
         </div>
 
         {/* Courses */}
-        {allCourseIds.length > 0 && (
-          <div className="bg-white rounded-xl border border-gray-200 p-5">
-            <h2 className="font-black text-gray-900 mb-4" style={{ fontFamily: 'Montserrat, sans-serif' }}>Courses</h2>
-            <div className="space-y-4">
-              {allCourseIds.map(courseId => {
+        <div className="bg-white rounded-xl border border-gray-200 p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="font-black text-gray-900" style={{ fontFamily: 'Montserrat, sans-serif' }}>Courses</h2>
+            <button
+              onClick={() => { setShowEnroll(v => !v); setEnrollCourseId('') }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white transition-colors"
+              style={{ backgroundColor: '#1e52a4', fontFamily: 'Montserrat, sans-serif' }}
+            >
+              <PlusCircle size={12} />
+              Enroll in course
+            </button>
+          </div>
+
+          {/* Enroll panel */}
+          {showEnroll && (() => {
+            const enrolledIds = new Set(enrollments.map(e => e.course_id))
+            const available = COURSE_REGISTRY.filter(c => !enrolledIds.has(c.id))
+            return (
+              <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-4">
+                <p className="text-xs font-black text-gray-800 mb-3" style={{ fontFamily: 'Montserrat, sans-serif' }}>
+                  Enroll {user.full_name?.split(' ')[0] ?? 'this candidate'} in a course
+                </p>
+                {available.length === 0 ? (
+                  <p className="text-sm text-gray-500 italic">Already enrolled in all available courses.</p>
+                ) : (
+                  <div className="flex gap-2 flex-wrap">
+                    <select
+                      value={enrollCourseId}
+                      onChange={e => setEnrollCourseId(e.target.value)}
+                      className="flex-1 min-w-0 text-sm border border-blue-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-[#1e52a4]/30"
+                    >
+                      <option value="">Select a course…</option>
+                      {available.map(c => (
+                        <option key={c.id} value={c.id}>{c.title}</option>
+                      ))}
+                    </select>
+                    <button
+                      onClick={enrollInCourse}
+                      disabled={!enrollCourseId || enrolling}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-black text-white disabled:opacity-40 transition-colors shrink-0"
+                      style={{ backgroundColor: '#1e52a4', fontFamily: 'Montserrat, sans-serif' }}
+                    >
+                      {enrolling ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
+                      {enrolling ? 'Enrolling…' : 'Enroll & notify'}
+                    </button>
+                  </div>
+                )}
+                <p className="text-xs text-gray-500 mt-2">The candidate will receive an enrollment email with a link to their course.</p>
+              </div>
+            )
+          })()}
+
+          {/* Toast */}
+          {shareToast && (
+            <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-lg px-3 py-2 mb-3 text-xs font-bold text-green-700">
+              <CheckCircle size={13} /> {shareToast}
+            </div>
+          )}
+
+          <div className="space-y-4">
+            {allCourseIds.map(courseId => {
                 const courseEntry = COURSE_REGISTRY.find(c => c.id === courseId)
                 const cert = certs.find(c => c.course_id === courseId)
                 const progCount = progress.filter(p => p.course_id === courseId).length
@@ -399,6 +499,8 @@ export function AdminUserDetailPage() {
                 const hasPractical = !!PRACTICAL_URLS[courseId]
                 const hasCompletion = !!COMPLETION_URLS[courseId]
                 const awardTitle = AWARD_TITLES[courseId] ?? (courseEntry?.title ?? courseId)
+                const isComplete = !!cert || (hasPractical && !!letter)
+                const isCoachingAward = COACHING_COURSE_KEYS.includes(courseId)
 
                 const letterProps = letter?.feedback ? {
                   coachName: displayName,
@@ -454,7 +556,7 @@ export function AdminUserDetailPage() {
                         </Link>
                       )}
                       {/* Short course certificate — auto-generated, only for non-coaching courses */}
-                      {cert && !COACHING_COURSE_KEYS.includes(courseId) && (
+                      {cert && !isCoachingAward && (
                         <CertificateDownload
                           participantName={displayName}
                           courseTitle={courseEntry?.title ?? courseId}
@@ -464,13 +566,23 @@ export function AdminUserDetailPage() {
                           userId={user.id}
                         />
                       )}
-                      {/* Admin DOCX letter generator — still available for admin to produce a draft */}
-                      {letterProps && !COACHING_COURSE_KEYS.includes(courseId) && (
+                      {/* Admin DOCX letter generator */}
+                      {letterProps && (
                         <CompletionLetterDownload {...letterProps} />
                       )}
-                      {/* Coaching award letter draft for admin use */}
-                      {letterProps && COACHING_COURSE_KEYS.includes(courseId) && (
-                        <CompletionLetterDownload {...letterProps} />
+                      {/* Send reminder — for incomplete courses */}
+                      {!isComplete && (
+                        <button
+                          onClick={() => sendCourseEmail(courseId, 'reminder')}
+                          disabled={shareLoading === `${courseId}:reminder`}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold border border-amber-200 text-amber-700 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 transition-colors"
+                          style={{ fontFamily: 'Montserrat, sans-serif' }}
+                        >
+                          {shareLoading === `${courseId}:reminder`
+                            ? <Loader2 size={12} className="animate-spin" />
+                            : <Send size={12} />}
+                          Send reminder
+                        </button>
                       )}
                     </div>
 
@@ -560,8 +672,7 @@ export function AdminUserDetailPage() {
                 <p className="text-sm text-gray-400 italic">No courses enrolled yet.</p>
               )}
             </div>
-          </div>
-        )}
+        </div>
 
         {/* Compliance */}
         <div className="bg-white rounded-xl border border-gray-200 p-5">

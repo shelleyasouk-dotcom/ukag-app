@@ -124,16 +124,54 @@ function buildEnrollmentEmail(firstName: string, courseName: string, courseUrl: 
   return emailShell(body)
 }
 
+function buildReminderEmail(firstName: string, courseName: string, courseUrl: string) {
+  const body = `
+    <h2 style="margin:0 0 8px;font-family:Montserrat,Arial,sans-serif;font-size:20px;font-weight:900;color:#0F1E3A;">
+      A quick nudge, ${firstName} 👋
+    </h2>
+    <p style="margin:0 0 16px;font-size:14px;color:#475569;line-height:1.6;">
+      We noticed you haven't yet completed the following course on the UKAG portal.
+      Your progress is saved — you can pick up exactly where you left off.
+    </p>
+
+    <div style="background:#f0f4fa;border-left:4px solid #F5C518;border-radius:8px;padding:16px 20px;margin:0 0 24px;">
+      <div style="font-family:Montserrat,Arial,sans-serif;font-weight:900;font-size:16px;color:#0F1E3A;">${courseName}</div>
+      <div style="font-size:12px;color:#64748b;margin-top:4px;">UK Academies of Gymnastics</div>
+    </div>
+
+    <p style="margin:0 0 20px;font-size:14px;color:#475569;line-height:1.6;">
+      Completing this course keeps your UKAG accreditation up to date and helps you deliver the best possible gymnastics coaching. It shouldn't take long — why not finish it today?
+    </p>
+
+    <table cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
+      <tr>
+        <td style="border-radius:8px;background:#1e52a4;">
+          <a href="${PORTAL_URL}${courseUrl}"
+             style="display:inline-block;padding:14px 28px;font-family:Montserrat,Arial,sans-serif;font-weight:900;font-size:14px;color:#ffffff;text-decoration:none;border-radius:8px;">
+            Continue My Course →
+          </a>
+        </td>
+      </tr>
+    </table>
+
+    <p style="margin:0;font-size:13px;color:#94a3b8;line-height:1.5;">
+      If you have any questions, contact us at
+      <a href="mailto:info@ukacademiesofgymnastics.com" style="color:#1e52a4;">info@ukacademiesofgymnastics.com</a>
+    </p>
+  `
+  return emailShell(body)
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
   try {
-    // Webhook payload from Supabase database webhook
     const payload = await req.json()
 
     // Handle both direct call and DB webhook formats
     const record = payload.record ?? payload
     const { user_id, course_id } = record
+    const type: 'enrollment' | 'reminder' = payload.type ?? record.type ?? 'enrollment'
 
     if (!user_id || !course_id) {
       return new Response(JSON.stringify({ error: 'Missing user_id or course_id' }), {
@@ -143,7 +181,6 @@ serve(async (req) => {
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
 
-    // Fetch the candidate's profile
     const { data: profile } = await supabase
       .from('profiles')
       .select('full_name, email')
@@ -160,7 +197,13 @@ serve(async (req) => {
     const courseName = COURSE_NAMES[course_id] ?? course_id
     const courseUrl = COURSE_URLS[course_id] ?? '/courses'
 
-    const html = buildEnrollmentEmail(firstName, courseName, courseUrl)
+    const html = type === 'reminder'
+      ? buildReminderEmail(firstName, courseName, courseUrl)
+      : buildEnrollmentEmail(firstName, courseName, courseUrl)
+
+    const subject = type === 'reminder'
+      ? `${firstName}, your ${courseName} is waiting to be completed`
+      : `You've been enrolled: ${courseName}`
 
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -171,7 +214,7 @@ serve(async (req) => {
       body: JSON.stringify({
         from: FROM_EMAIL,
         to: [profile.email],
-        subject: `You've been enrolled: ${courseName}`,
+        subject,
         html,
       }),
     })
