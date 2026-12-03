@@ -37,14 +37,9 @@ export function CertificateDownload({ participantName, courseTitle, completedAt,
   }, [courseId, userId])
 
   const dateStr = new Date(completedAt).toLocaleDateString('en-GB', {
-    day: '2-digit', month: '2-digit', year: '2-digit',
+    day: 'numeric', month: 'long', year: 'numeric',
   })
   const signerName = issuedBy ?? 'Shelley Harrison'
-
-  // Derive the coaching level and role text from courseTitle
-  const isLevel1 = /level 1/i.test(courseTitle)
-  const coachingRole = 'Gymnastics Coach'
-  const levelText = isLevel1 ? 'Level 1' : 'Level 2'
 
   async function download() {
     if (!certRef.current) return
@@ -185,122 +180,184 @@ export function CertificateDownload({ participantName, courseTitle, completedAt,
             boxSizing: 'border-box',
           }}
         >
-          {/* Outer gold border (double frame effect like the PDF) */}
+          {/* Navy header band */}
           <div style={{
-            position: 'absolute', inset: '20px',
-            border: '3px solid #D4AF37',
-            boxSizing: 'border-box',
-          }} />
-          <div style={{
-            position: 'absolute', inset: '28px',
-            border: '1px solid #D4AF37',
-            boxSizing: 'border-box',
+            position: 'absolute', top: 0, left: 0, right: 0,
+            height: '220px',
+            backgroundColor: '#0F1E3A',
           }} />
 
-          {/* Gold ribbon / bow in top-left corner */}
-          <svg
-            style={{ position: 'absolute', top: '20px', left: '20px', width: '120px', height: '120px' }}
-            viewBox="0 0 120 120"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            {/* Ribbon strips */}
-            <polygon points="0,0 120,0 0,120" fill="#D4AF37" opacity="0.9" />
-            <polygon points="0,0 100,0 0,100" fill="#F5C518" opacity="0.7" />
-            <polygon points="0,0 70,0 0,70" fill="#D4AF37" opacity="0.5" />
+          {/* Gold accent stripe below header */}
+          <div style={{
+            position: 'absolute', top: '220px', left: 0, right: 0,
+            height: '6px',
+            background: 'linear-gradient(90deg, #D4AF37 0%, #F5C518 50%, #D4AF37 100%)',
+          }} />
+
+          {/* Subtle diagonal stripe pattern on header */}
+          <svg style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '220px', width: '1400px', opacity: 0.07 }} xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="diag" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
+                <line x1="0" y1="40" x2="40" y2="0" stroke="#F5C518" strokeWidth="1.5"/>
+              </pattern>
+            </defs>
+            <rect width="1400" height="220" fill="url(#diag)" />
           </svg>
 
-          {/* Watermark text behind content */}
+          {/* Gold decorative corner diamonds top-left */}
+          <svg style={{ position: 'absolute', top: '12px', left: '12px', width: '90px', height: '90px', opacity: 0.6 }} viewBox="0 0 90 90">
+            <polygon points="45,5 85,45 45,85 5,45" fill="none" stroke="#D4AF37" strokeWidth="1.5"/>
+            <polygon points="45,15 75,45 45,75 15,45" fill="none" stroke="#F5C518" strokeWidth="1"/>
+          </svg>
+
+          {/* Gold decorative corner diamonds top-right */}
+          <svg style={{ position: 'absolute', top: '12px', right: '12px', width: '90px', height: '90px', opacity: 0.6 }} viewBox="0 0 90 90">
+            <polygon points="45,5 85,45 45,85 5,45" fill="none" stroke="#D4AF37" strokeWidth="1.5"/>
+            <polygon points="45,15 75,45 45,75 15,45" fill="none" stroke="#F5C518" strokeWidth="1"/>
+          </svg>
+
+          {/* UKAG logo in header */}
           <div style={{
-            position: 'absolute', top: '50%', left: '50%',
-            transform: 'translate(-50%, -50%) rotate(-30deg)',
-            fontSize: '140px',
+            position: 'absolute', top: '32px', left: '50%',
+            transform: 'translateX(-50%)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '6px',
+          }}>
+            {/* Logo mark */}
+            <div style={{
+              display: 'flex',
+              gap: '2px',
+              alignItems: 'center',
+            }}>
+              <div style={{ fontFamily: 'Montserrat, Arial, sans-serif', fontWeight: 900, fontSize: '36px', color: '#ef462c', lineHeight: 1 }}>UK</div>
+              <div style={{ fontFamily: 'Montserrat, Arial, sans-serif', fontWeight: 900, fontSize: '36px', color: '#F5C518', lineHeight: 1 }}>AG</div>
+            </div>
+            {/* Org name */}
+            <div style={{
+              fontFamily: 'Montserrat, Arial, sans-serif',
+              fontWeight: 700,
+              fontSize: '15px',
+              color: '#c0cfe8',
+              letterSpacing: '3px',
+              textTransform: 'uppercase' as const,
+              lineHeight: 1,
+            }}>
+              UK Academies of Gymnastics
+            </div>
+            {/* Gold rule */}
+            <div style={{ width: '300px', height: '1px', backgroundColor: '#D4AF37', marginTop: '6px' }} />
+            {/* Subtitle */}
+            <div style={{
+              fontFamily: 'Montserrat, Arial, sans-serif',
+              fontWeight: 500,
+              fontSize: '12px',
+              color: '#8899bb',
+              letterSpacing: '2px',
+              textTransform: 'uppercase' as const,
+            }}>
+              Certificate of Achievement
+            </div>
+          </div>
+
+          {/* Gold border frame on body area */}
+          <div style={{
+            position: 'absolute', top: '246px', left: '30px', right: '30px', bottom: '30px',
+            border: '2px solid #D4AF37',
+            boxSizing: 'border-box',
+          }} />
+          <div style={{
+            position: 'absolute', top: '254px', left: '38px', right: '38px', bottom: '38px',
+            border: '0.5px solid #D4AF37',
+            boxSizing: 'border-box',
+            opacity: 0.5,
+          }} />
+
+          {/* Faint watermark */}
+          <div style={{
+            position: 'absolute', top: '55%', left: '50%',
+            transform: 'translate(-50%, -50%) rotate(-25deg)',
+            fontSize: '130px',
             fontWeight: 900,
             fontFamily: 'Montserrat, Arial, sans-serif',
-            color: 'rgba(244,204,44,0.07)',
+            color: 'rgba(15,30,58,0.03)',
             letterSpacing: '-4px',
             whiteSpace: 'nowrap',
             userSelect: 'none',
+            pointerEvents: 'none',
           }}>
             UK ACADEMIES
           </div>
 
-          {/* Main content */}
+          {/* Body content */}
           <div style={{
-            position: 'absolute', inset: '40px',
+            position: 'absolute', top: '246px', left: '0', right: '0', bottom: '0',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
+            padding: '20px 120px 50px',
             gap: '0',
-            padding: '20px 100px 20px 100px',
           }}>
-            {/* Organisation name */}
+            {/* Certify preamble */}
             <div style={{
-              fontFamily: 'Montserrat, Arial, sans-serif',
-              fontWeight: 900,
-              fontSize: '54px',
-              color: '#0F1E3A',
-              textAlign: 'center',
-              lineHeight: 1.05,
-              letterSpacing: '-1px',
-              marginBottom: '8px',
-            }}>
-              UK ACADEMIES<br />OF GYMNASTICS
-            </div>
-
-            {/* Certify text */}
-            <div style={{
-              fontSize: '18px',
-              color: '#5a3e1b',
+              fontFamily: 'Georgia, serif',
+              fontSize: '17px',
+              color: '#7a6a4a',
               fontStyle: 'italic',
-              marginBottom: '16px',
-              marginTop: '8px',
+              marginBottom: '18px',
               letterSpacing: '0.5px',
             }}>
-              This is to certify that:
+              This is to certify that
             </div>
 
             {/* Candidate name */}
             <div style={{
               fontFamily: 'Montserrat, Arial, sans-serif',
               fontWeight: 900,
-              fontSize: '64px',
-              color: '#2b2b2b',
+              fontSize: '58px',
+              color: '#0F1E3A',
               textAlign: 'center',
               lineHeight: 1.05,
-              marginBottom: '12px',
+              marginBottom: '10px',
+              letterSpacing: '-0.5px',
             }}>
               {participantName}
             </div>
 
-            {/* Divider line */}
-            <div style={{ width: '600px', height: '1.5px', backgroundColor: '#2b2b2b', marginBottom: '20px' }} />
-
-            {/* Description */}
+            {/* Gold divider under name */}
             <div style={{
-              fontSize: '17px',
-              color: '#3a3a3a',
-              textAlign: 'center',
+              width: '500px', height: '2px',
+              background: 'linear-gradient(90deg, transparent, #D4AF37 20%, #F5C518 50%, #D4AF37 80%, transparent)',
+              marginBottom: '20px',
+            }} />
+
+            {/* Has completed text */}
+            <div style={{
               fontFamily: 'Montserrat, Arial, sans-serif',
-              fontWeight: 600,
-              lineHeight: 1.5,
+              fontWeight: 500,
+              fontSize: '15px',
+              color: '#555',
+              textAlign: 'center',
               marginBottom: '14px',
+              letterSpacing: '0.3px',
             }}>
-              Has completed and obtained the training and learning objectives to<br />
-              successfully coach at a UK Academies of Gymnastics centre as a
+              has successfully completed
             </div>
 
-            {/* Role + level */}
+            {/* Course title */}
             <div style={{
               fontFamily: 'Montserrat, Arial, sans-serif',
               fontWeight: 900,
-              fontSize: '52px',
-              color: '#2b2b2b',
+              fontSize: courseTitle.length > 50 ? '28px' : courseTitle.length > 35 ? '34px' : '40px',
+              color: '#0F1E3A',
               textAlign: 'center',
-              lineHeight: 1.1,
+              lineHeight: 1.2,
               marginBottom: '28px',
+              maxWidth: '900px',
             }}>
-              {coachingRole}<br />{levelText}
+              {courseTitle}
             </div>
 
             {/* Signature row */}
@@ -310,66 +367,76 @@ export function CertificateDownload({ participantName, courseTitle, completedAt,
               alignItems: 'flex-end',
               width: '100%',
               maxWidth: '900px',
+              marginTop: '8px',
             }}>
-              {/* UKAG logo block (bottom left) */}
-              <div style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '4px',
-              }}>
+              {/* Date block */}
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', minWidth: '160px' }}>
                 <div style={{
-                  width: '64px',
-                  height: '64px',
-                  backgroundColor: '#0F1E3A',
-                  borderRadius: '8px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
+                  fontFamily: 'Montserrat, Arial, sans-serif',
+                  fontWeight: 900,
+                  fontSize: '11px',
+                  color: '#999',
+                  letterSpacing: '1.5px',
+                  textTransform: 'uppercase' as const,
                 }}>
-                  <div style={{ fontFamily: 'Montserrat, Arial, sans-serif', fontWeight: 900, fontSize: '16px', color: '#F5C518', lineHeight: 1 }}>UK</div>
-                  <div style={{ fontFamily: 'Montserrat, Arial, sans-serif', fontWeight: 900, fontSize: '16px', color: '#ffffff', lineHeight: 1 }}>AG</div>
+                  Date Awarded
+                </div>
+                <div style={{ width: '140px', height: '1px', backgroundColor: '#ccc' }} />
+                <div style={{
+                  fontFamily: 'Montserrat, Arial, sans-serif',
+                  fontWeight: 700,
+                  fontSize: '14px',
+                  color: '#333',
+                }}>
+                  {dateStr}
                 </div>
               </div>
 
-              {/* Signature + name in centre */}
+              {/* Signature centre */}
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
                 <div style={{
                   fontFamily: '"Dancing Script", "Brush Script MT", cursive',
-                  fontSize: '36px',
+                  fontSize: '40px',
                   color: '#1a1a1a',
                   letterSpacing: '1px',
+                  lineHeight: 1,
                 }}>
                   S.Harrison
                 </div>
-                <div style={{ width: '280px', height: '1px', backgroundColor: '#2b2b2b' }} />
-                <div style={{ fontFamily: 'Montserrat, Arial, sans-serif', fontWeight: 600, fontSize: '13px', color: '#2b2b2b' }}>
+                <div style={{ width: '260px', height: '1px', backgroundColor: '#333' }} />
+                <div style={{
+                  fontFamily: 'Montserrat, Arial, sans-serif',
+                  fontWeight: 700,
+                  fontSize: '13px',
+                  color: '#333',
+                }}>
                   {signerName}
                 </div>
-                <div style={{ fontFamily: 'Montserrat, Arial, sans-serif', fontSize: '12px', color: '#555', fontWeight: 500 }}>
+                <div style={{
+                  fontFamily: 'Montserrat, Arial, sans-serif',
+                  fontSize: '11px',
+                  color: '#777',
+                  letterSpacing: '0.5px',
+                }}>
                   UKAG Training Coordinator
                 </div>
               </div>
 
-              {/* CPD Accredited stamp (bottom right) */}
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+              {/* CPD stamp */}
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', minWidth: '160px' }}>
                 <div style={{
                   width: '72px',
                   height: '72px',
                   borderRadius: '50%',
-                  border: '3px solid #555',
+                  border: '2.5px solid #0F1E3A',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: '#f8f8f8',
+                  backgroundColor: '#f8f9fa',
                 }}>
-                  <div style={{ fontFamily: 'Montserrat, Arial, sans-serif', fontWeight: 900, fontSize: '11px', color: '#0F1E3A', lineHeight: 1.1, textAlign: 'center' }}>UKAG<br />CPD</div>
-                  <div style={{ fontFamily: 'Montserrat, Arial, sans-serif', fontSize: '7px', color: '#555', letterSpacing: '0.5px' }}>Accredited</div>
-                </div>
-                <div style={{ fontFamily: 'Montserrat, Arial, sans-serif', fontSize: '11px', color: '#555', fontWeight: 600 }}>
-                  Date: {dateStr}
+                  <div style={{ fontFamily: 'Montserrat, Arial, sans-serif', fontWeight: 900, fontSize: '12px', color: '#0F1E3A', lineHeight: 1.2, textAlign: 'center' }}>UKAG<br />CPD</div>
+                  <div style={{ fontFamily: 'Montserrat, Arial, sans-serif', fontSize: '7.5px', color: '#555', letterSpacing: '0.5px', marginTop: '2px' }}>Accredited</div>
                 </div>
               </div>
             </div>
